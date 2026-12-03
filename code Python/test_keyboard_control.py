@@ -151,7 +151,12 @@ class SimulatedRobot:
         print("  [Simulateur] Calibration auto (simulée)")
     def set_arm_max_velocity(self, v): pass
     def get_joints(self): return self._q.tolist()
+    def move(self, *joints):
+        """Nouvelle API PyNiryo (remplace move_joints)."""
+        self._q = np.asarray(joints, dtype=float)
+        time.sleep(0.02)
     def move_joints(self, *joints):
+        """Ancienne API PyNiryo (dépréciée mais encore présente)."""
         self._q = np.asarray(joints, dtype=float)
         time.sleep(0.02)
     def open_gripper(self, speed=500, **kwargs):
@@ -227,6 +232,39 @@ class ArmController:
         self.last_error_time = 0
         self.success_count = 0
         self.fail_count = 0
+
+    # ----------------------------------------------------------------------
+    # Dispatcher mouvement — move (nouveau) / move_joints (ancien)
+    # ----------------------------------------------------------------------
+
+    def _call_move_joints(self, joints_list):
+        """Appelle move_joints ou move selon la version PyNiryo.
+
+        PyNiryo récent : robot.move(j1, j2, ..., j6) — move_joints est déprécié
+        PyNiryo ancien : robot.move_joints(j1, j2, ..., j6)
+
+        Essaie 'move' en premier, puis 'move_joints' en fallback.
+        """
+        # Essai 1 : move (nouvelle API)
+        move_method = getattr(self.robot, 'move', None)
+        if move_method is not None:
+            try:
+                move_method(*joints_list)
+                return True, "move"
+            except TypeError:
+                # 'move' n'accepte pas cette signature → essayer move_joints
+                pass
+            except Exception as e:
+                # Autre erreur (réseau, hardware) → propager
+                raise
+
+        # Essai 2 : move_joints (ancienne API)
+        move_joints_method = getattr(self.robot, 'move_joints', None)
+        if move_joints_method is not None:
+            move_joints_method(*joints_list)
+            return True, "move_joints"
+
+        raise RuntimeError("Ni move() ni move_joints() disponibles sur ce robot")
 
     # ----------------------------------------------------------------------
     # Mise à jour cible (avec projection workspace)
@@ -329,9 +367,9 @@ class ArmController:
                     violated.append(f"q{i+1}={qv:.3f}")
             return False, f"Hors limites : {', '.join(violated)}", ""
 
-        # MOUVEMENT : move_joints direct
+        # MOUVEMENT : move/move_joints via le dispatcher
         try:
-            self.robot.move_joints(*target_q.tolist())
+            self._call_move_joints(target_q.tolist())
         except Exception as e:
             self.fail_count += 1
             self.last_error = str(e)
@@ -352,7 +390,7 @@ class ArmController:
     def move_home(self):
         """Retour home. SYNCHRONE. Retourne (success, message)."""
         try:
-            self.robot.move_joints(*HOME_JOINTS.tolist())
+            self._call_move_joints(HOME_JOINTS.tolist())
         except Exception as e:
             self.fail_count += 1
             self.last_error = str(e)
@@ -538,7 +576,7 @@ HELP_TEXT = """
 ║                                                              ║
 ║   ORIENTATION (RPY)                                          ║
 ║     w / s       : -pitch / +pitch                            ║
-║     a / d       : -roll / +roll                              ║
+║     a / z       : -roll / +roll                              ║
 ║     q / e       : -yaw / +yaw                                ║
 ║                                                              ║
 ║   EFFECTEUR (pince)                                          ║
@@ -550,7 +588,7 @@ HELP_TEXT = """
 ║   ACTIONS                                                    ║
 ║     r           : retour home                                ║
 ║     z           : RESET cible → pose courante                ║
-║     n           : DEBUG (état complet)                       ║
+║     d           : DEBUG (état complet)                       ║
 ║     h           : aide                                       ║
 ║     c           : pose courante                              ║
 ║     x           : quitter                                    ║
@@ -633,7 +671,7 @@ def main():
         'w': dict(dpitch=-step_rad),
         's': dict(dpitch=+step_rad),
         'a': dict(droll=-step_rad),
-        'n': dict(droll=+step_rad),
+        'z': dict(droll=+step_rad),
         'q': dict(dyaw=-step_rad),
         'e': dict(dyaw=+step_rad),
     }
