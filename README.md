@@ -1,7 +1,7 @@
 ```mermaid
 gantt
-    title Planning du projet Robot UGV (basé sur planning_v1.md)
-    dateFormat YYYY-MM-DD
+    title Planning du projet Robot UGV
+    dateFormat 2026-12-13
     axisFormat %d/%m
     tickInterval 1week
     weekday monday
