@@ -1,0 +1,27 @@
+```mermaid
+gantt
+    title Diagramme de Gantt du projet (version 02/11/2026)
+    dateFormat YYYY-MM-DD
+    axisFormat %d/%m
+    tickInterval 1week
+    weekday monday
+
+    section Recherche
+    T1 – État de l'art                  :done, t1, 2026-09-28, 14d
+    T2 – Prise en main du bras          :done, t2, 2026-09-28, 14d
+
+    section Conception
+    T3 – Algorithme de contrôle du bras :crit, t3, 2026-10-12, 56d
+    T7 – Conception du véhicule         :crit, t7, 2026-11-16, 21d
+    T6 – Conception des roues           :crit, t6, 2026-11-23, 14d
+
+    section Mise à jour
+    T4 – Mise à jour de la détection    :active, t4, 2026-11-30, 7d
+    T5 – Sources d'énergie              :active, t5, 2026-11-30, 7d
+
+    section Intégration
+    T8 – Navigation et obstacles        :t8, 2026-12-07, 14d
+    T9 – Interface de gestion           :t9, 2026-12-14, 14d
+    T10 – Intégration et assemblage     :t10, 2026-12-21, 14d
+    T11 – Tests et validation           :t11, 2026-12-28, 14d
+```
