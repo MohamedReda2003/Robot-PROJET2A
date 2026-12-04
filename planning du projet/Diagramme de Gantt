@@ -1,9 +1,9 @@
 ***Diagramme de Gantt***
 
-```mermaid
+```mermaid 
 gantt
     title Diagramme de Gantt du projet (version 02/11/2026)
-    dateFormat YYYY-MM-DD
+    dateFormat 2026-12-13
     axisFormat %d/%m
     tickInterval 1week
     weekday monday
